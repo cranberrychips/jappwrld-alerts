@@ -17,8 +17,22 @@ SEEN_FILE = "seen.json"
 seen = set(json.load(open(SEEN_FILE))) if os.path.exists(SEEN_FILE) else set()
 first_run = not seen
 UA = {"User-Agent": "jappwrld-alerts/1.0 (github actions)"}
-def post(url, content):
-    req = urllib.request.Request(url, data=json.dumps({"content": content[:1990]}).encode(),
+from datetime import datetime
+STYLE = {  # secret -> (label, color)
+  "WH_POKEMON_RESTOCKS": ("⚡ Pokémon Restock", 0xFFCB05), "WH_TCG_DROPS": ("🃏 TCG Deal", 0x3B4CCA),
+  "WH_PRICE_GLITCHES": ("🔥 Price Glitch", 0xE74C3C), "WH_FREE_CHECKOUTS": ("🆓 Freebie", 0x2ECC71),
+  "WH_FOOD_HACKS": ("🍔 Food Deal", 0xE67E22), "WH_PROMO_CODES": ("🎟️ Promo Code", 0x9B59B6),
+  "WH_MONEY_HACKS": ("💰 Money Hack", 0xF1C40F), "WH_NEEDOH": ("🧸 NeeDoh", 0xFF69B4),
+  "WH_RESTOCK_ALERTS": ("👟 Restock", 0x1ABC9C)}
+def post(url, secret, title, link, ts):
+    label, color = STYLE.get(secret, ("🚨 Alert", 0x5865F2))
+    try: when = datetime.fromisoformat(ts.replace("Z", "+00:00")).isoformat()
+    except Exception: when = None
+    embed = {"author": {"name": label}, "title": title[:250], "url": link, "color": color,
+             "fields": [{"name": "Link", "value": f"[Open deal]({link})", "inline": True}],
+             "footer": {"text": "JAPPWRLD Alerts · act fast, deals can end anytime"}}
+    if when: embed["timestamp"] = when
+    req = urllib.request.Request(url, data=json.dumps({"username": "JAPPWRLD Alerts", "embeds": [embed]}).encode(),
                                  headers={"Content-Type": "application/json", **UA})
     urllib.request.urlopen(req, timeout=20); time.sleep(1.2)
 for feed, secret in FEEDS.items():
@@ -36,6 +50,6 @@ for feed, secret in FEEDS.items():
         if first_run: continue  # don't flood on first run
         title = e.findtext("a:title", namespaces=NS) or ""
         link = e.find("a:link", NS).get("href")
-        try: post(hook, f"🚨 **{title}**\n• Posted: {e.findtext('a:updated', namespaces=NS) or ''}\n• Link: {link}")
+        try: post(hook, secret, title, link, e.findtext("a:updated", namespaces=NS) or "")
         except Exception as ex: print("post error", ex)
 json.dump(sorted(seen)[-3000:], open(SEEN_FILE, "w"))
