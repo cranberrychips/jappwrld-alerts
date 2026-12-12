@@ -1,0 +1,32 @@
+name: JAPPWRLD alerts
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python alerts.py
+        env:
+          WH_POKEMON_RESTOCKS: ${{ secrets.WH_POKEMON_RESTOCKS }}
+          WH_TCG_DROPS: ${{ secrets.WH_TCG_DROPS }}
+          WH_PRICE_GLITCHES: ${{ secrets.WH_PRICE_GLITCHES }}
+          WH_FREE_CHECKOUTS: ${{ secrets.WH_FREE_CHECKOUTS }}
+          WH_FOOD_HACKS: ${{ secrets.WH_FOOD_HACKS }}
+          WH_PROMO_CODES: ${{ secrets.WH_PROMO_CODES }}
+          WH_MONEY_HACKS: ${{ secrets.WH_MONEY_HACKS }}
+          WH_NEEDOH: ${{ secrets.WH_NEEDOH }}
+          WH_RESTOCK_ALERTS: ${{ secrets.WH_RESTOCK_ALERTS }}
+      - run: |
+          git config user.name "jappwrld-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add seen.json
+          git commit -m "update seen" || true
+          git push
